@@ -174,14 +174,14 @@ quadLower <- c(a = 0, b = -5, fuel = 0, young = -50); quadUpper <- c(a = 1, b = 
 quadOpt <- c(a = 0.3, b = 1, fuel = 0.7, young = -1)
 quadValue <- function(P)
   100 + 10 * rowSums(sweep(sweep(P[, names(quadLower), drop = FALSE], 2, quadOpt), 2, c(0.1, 1, 1, 1), "/")^2)
-quadEmulate <- function(ctl, NP = 8L) {
+quadEmulate <- function(ctl, NP = 8L, seed = 1L) {
   n <- 0L
   noisy <- function(P, seed) {
     expect_identical(colnames(P), names(quadLower))
     n <<- n + nrow(P)
     withr::with_seed(seed, quadValue(P) + stats::rnorm(nrow(P), 0, 2))
   }
-  res <- suppressMessages(emulateObjective(noisy, quadLower, quadUpper, NP = NP, control = ctl, seed = 1L))
+  res <- suppressMessages(emulateObjective(noisy, quadLower, quadUpper, NP = NP, control = ctl, seed = seed))
   res$nEvaluated <- n
   res
 }
@@ -237,8 +237,16 @@ test_that("the local phase is trust rounds that shrink around the minimum and st
   expect_gte(max(st$round), 3L)
   expect_identical(res$stopReason, "improvement below noise")
   expect_lt(res$nEvaluated, 400L)                                      # 340 at most over seeds 1..64
-  expect_lt(utils::tail(st$boxWidth, 1L), st$boxWidth[1L] / 4)
-  expect_lt(min(st$scale), 1)                                         # shrank at least once; how often depends on the seed and the BLAS
+  ## the rounds shrink the region: in most searches, not in each, since a search's path depends on the seed and
+  ## the BLAS (seed 1 shrinks on Linux, not on Windows; on Linux 7 of seeds 1-8 end below a quarter of the first
+  ## box's width, 6 shrink the scale)
+  shrank <- vapply(1:8, function(s) {
+    st <- quadEmulate(utils::modifyList(quadCtl, list(globalMaxEvals = 76L, maxEvals = 2000L)), seed = s)$status
+    st <- st[st$phase == "local"]
+    c(narrower = utils::tail(st$boxWidth, 1L) < st$boxWidth[1L] / 4, scaled = min(st$scale) < 1)
+  }, logical(2))
+  expect_gte(sum(shrank["narrower", ]), 4L)
+  expect_gte(sum(shrank["scaled", ]), 4L)
   ## two global batches find the minimum (62 of seeds 1..64 end within 5 of it, 15 of 64 do not with one batch): the search stops, near it
   res <- quadEmulate(utils::modifyList(quadCtl, list(globalMaxEvals = 88L, maxEvals = 2000L)))
   expect_identical(res$stopReason, "improvement below noise")
