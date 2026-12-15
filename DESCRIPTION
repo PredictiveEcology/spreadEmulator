@@ -1,0 +1,35 @@
+Package: spreadEmulator
+Type: Package
+Title: Gaussian-Process Emulator Search for 'DEoptim' Starting Populations
+Description: Searches an expensive objective function with a Gaussian-process
+    emulator: a space-filling design, then batches chosen by expected
+    improvement, a global phase and trust-region rounds. Returns good,
+    spread-out evaluated parameter sets to start 'DEoptim' from. Used by the
+    'fireSense_spreadFit' and 'mpbRedTopSpread' 'SpaDES' modules.
+Version: 0.0.1
+Authors@R: 
+    c(person(given = "Eliot J B",
+             family = "McIntire",
+             role = c("aut", "cre"),
+             email = "eliot.mcintire@canada.ca",
+             comment = c(ORCID = "0000-0002-6914-8316")))
+Depends:
+    R (>= 4.2)
+Imports:
+    data.table,
+    hetGP,
+    lhs,
+    RhpcBLASctl,
+    stats,
+    utils,
+    withr
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
+Language: en-CA
+License: GPL-3
+URL: https://github.com/PredictiveEcology/spreadEmulator
+BugReports: https://github.com/PredictiveEcology/spreadEmulator/issues
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0
