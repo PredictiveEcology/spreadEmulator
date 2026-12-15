@@ -13,6 +13,10 @@
 #'     points per parameter, each evaluated once;
 #'   - `designRepPoints` (4), `designReps` (6): that many of the design points are evaluated `designReps` times
 #'     more, so the GP sees the noise away from the optimum;
+#'   - `replicates` (`TRUE`): `FALSE` is for a deterministic objective, where evaluating a point again gives the
+#'     same value: no design replicates and none in the batches (whose replicate share, 1/6 in the global phase and
+#'     1/4 in the local, goes to expected improvement), and the trust rounds' tolerance is `relTol` times the best
+#'     mean, as with no replicates near it;
 #'   - `globalMaxEvals` (1000), `maxEvals` (1600): the budget of real evaluations of the global phase, and of both
 #'     phases together;
 #'   - `minEvals` (600): the global phase does not stop for lack of improvement before this many evaluations;
@@ -59,7 +63,7 @@
 emulatorDefaults <- function() {
   list(designPerParam = 20L, designRepPoints = 4L, designReps = 6L,
        globalMaxEvals = 1000L, maxEvals = 1600L, minEvals = 600L,
-       globalWindow = 6L, relTol = 0.002, batchSize = NULL,
+       replicates = TRUE, globalWindow = 6L, relTol = 0.002, batchSize = NULL,
        floorFrac = 0.8, globalCapRatio = 10, localCapRatio = 1.18,
        nCandidates = 4000L, nPerturb = 3000L, perturbSD = c(0.005, 0.015, 0.04, 0.1), nTop = 20L,
        exclusion = 0.25, lcbSD = 2, logSpanMin = 20,
@@ -231,7 +235,8 @@ emulateObjective <- function(evaluate, lower, upper, NP, control = list(), seed 
   localSingleThreadBLAS() # the evaluations, and the GP's predictions; its fits take `gpThreads`
   withr::with_seed(seed, {
     U <- lhs::maximinLHS(as.integer(ctl$designPerParam * d), d)
-    repRows <- unique(round(seq(1, nrow(U), length.out = ctl$designRepPoints + 1L)))[seq_len(ctl$designRepPoints)]
+    nRepPoints <- if (isTRUE(ctl$replicates)) ctl$designRepPoints else 0L
+    repRows <- unique(round(seq(1, nrow(U), length.out = nRepPoints + 1L)))[seq_len(nRepPoints)]
     U <- rbind(U, U[rep(repRows, each = ctl$designReps), , drop = FALSE])
     kind <- c(rep("design", nrow(U) - length(repRows) * ctl$designReps), rep("rep", length(repRows) * ctl$designReps))
     y <- evaluate(space$fromUnit(U), seed = seed)
@@ -384,7 +389,8 @@ emulatorConverged <- function(status, nEval, ctl) {
 #' @noRd
 selectEmulatorBatch <- function(m, U, B, trustScale, ctl) {
   local <- !is.null(trustScale)
-  nRep <- round(B / if (local) 4 else 6); nLCB <- round(B / 8); nEI <- B - nRep - nLCB
+  nRep <- if (isTRUE(ctl$replicates)) round(B / if (local) 4 else 6) else 0L
+  nLCB <- round(B / 8); nEI <- B - nRep - nLCB
   d <- ncol(U)
   keys <- emulatorPointKeys(U)
   X0 <- U[!duplicated(keys), , drop = FALSE]
