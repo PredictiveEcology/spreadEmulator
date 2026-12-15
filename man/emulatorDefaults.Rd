@@ -13,6 +13,10 @@ a named list:
 points per parameter, each evaluated once;
 \item \code{designRepPoints} (4), \code{designReps} (6): that many of the design points are evaluated \code{designReps} times
 more, so the GP sees the noise away from the optimum;
+\item \code{replicates} (\code{TRUE}): \code{FALSE} is for a deterministic objective, where evaluating a point again gives the
+same value: no design replicates and none in the batches (whose replicate share, 1/6 in the global phase and
+1/4 in the local, goes to expected improvement), and the trust rounds' tolerance is \code{relTol} times the best
+mean, as with no replicates near it;
 \item \code{globalMaxEvals} (1000), \code{maxEvals} (1600): the budget of real evaluations of the global phase, and of both
 phases together;
 \item \code{minEvals} (600): the global phase does not stop for lack of improvement before this many evaluations;

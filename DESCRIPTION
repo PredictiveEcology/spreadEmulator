@@ -6,7 +6,7 @@ Description: Searches an expensive objective function with a Gaussian-process
     improvement, a global phase and trust-region rounds. Returns good,
     spread-out evaluated parameter sets to start 'DEoptim' from. Used by the
     'fireSense_spreadFit' and 'mpbRedTopSpread' 'SpaDES' modules.
-Version: 0.0.1
+Version: 0.0.1.9000
 Authors@R: 
     c(person(given = "Eliot J B",
              family = "McIntire",

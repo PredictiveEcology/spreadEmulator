@@ -245,3 +245,18 @@ test_that("the local phase is trust rounds that shrink around the minimum and st
   expect_lt(res$nEvaluated, 400L)                                      # 340 at most over seeds 1..64
   expect_lt(min(quadValue(res$pop)) - 100, 5)
 })
+
+test_that("replicates = FALSE (a deterministic objective) evaluates no point twice, and finds the minimum", {
+  n <- 0L
+  exact <- function(P, seed) { n <<- n + nrow(P); quadValue(P) }
+  ctl <- utils::modifyList(quadCtl, list(replicates = FALSE, globalMaxEvals = 150L, maxEvals = 400L))
+  res <- suppressMessages(emulateObjective(exact, quadLower, quadUpper, NP = 8L, control = ctl, seed = 1L))
+  P <- as.matrix(res$evals[, names(quadLower), with = FALSE])
+  expect_false(anyDuplicated(P) > 0)
+  expect_false("rep" %in% res$evals$kind)
+  expect_identical(nrow(res$evals), n)
+  expect_lt(min(quadValue(res$pop)) - 100, 1)
+  ## the default still replicates
+  expect_true(emulatorControlOf()$replicates)
+})
+
